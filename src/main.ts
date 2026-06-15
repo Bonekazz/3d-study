@@ -24,15 +24,6 @@ interface Camera {
     roll: number,       // rotation on Z
 }
 
-const camera: Camera = { 
-    x: 0,
-    y: 0,
-    z: 0,
-    yaw: 0,
-    pitch: 0,
-    roll: 0
-}
-
 // this function translate the world position based on the camera
 // as the commom way to move and rotate the camera is by moving and rotating the world instead.
 function worldToCameraSpace(point: Point3D, cam: Camera) {
@@ -62,33 +53,67 @@ function worldToCameraSpace(point: Point3D, cam: Camera) {
     };
 }
 
-// const speed = 0.2;
-// const rotSpeed = 0.05;
+const camera: Camera = { 
+    x: 0,
+    y: 0,
+    z: 0,
+    yaw: 0,
+    pitch: 0,
+    roll: 0
+}
 
-// window.addEventListener('keydown', (e) => {
+const camSpeed = 0.2;
+const camRotSpeed = 0.05;
 
-//     if (e.key === 'w' || e.key === 'W') {
-//         // Anda para frente baseado para onde a câmera está olhando
-//         camera.x += Math.sin(camera.angleY) * speed;
-//         camera.z += Math.cos(camera.angleY) * speed;
-//     }
-//     if (e.key === 's' || e.key === 'S') {
-//         camera.x -= Math.sin(camera.angleY) * speed;
-//         camera.z -= Math.cos(camera.angleY) * speed;
-//     }
-//     if (e.key === 'a' || e.key === 'A') {
-//         // Anda de lado (Strafe esquerda)
-//         camera.x -= Math.cos(camera.angleY) * speed;
-//         camera.z += Math.sin(camera.angleY) * speed;
-//     }
-//     if (e.key === 'd' || e.key === 'D') {
-//         // Anda de lado (Strafe direita)
-//         camera.x += Math.cos(camera.angleY) * speed;
-//         camera.z -= Math.sin(camera.angleY) * speed;
-//     }
-//     if (e.key === 'ArrowLeft')  camera.angleY -= rotSpeed; // Gira câmera para esquerda
-//     if (e.key === 'ArrowRight') camera.angleY += rotSpeed; // Gira câmera para direita
-// });
+window.addEventListener('keydown', (e) => {
+
+    if (e.key === 'w' || e.key === 'W') {
+        camera.x += Math.sin(camera.yaw) * camSpeed;
+        camera.z += Math.cos(camera.yaw) * camSpeed;
+    }
+    if (e.key === 's' || e.key === 'S') {
+        camera.x -= Math.sin(camera.yaw) * camSpeed;
+        camera.z -= Math.cos(camera.yaw) * camSpeed;
+    }
+
+    if (e.key === 'a' || e.key === 'A') {
+        // Anda de lado (Strafe esquerda)
+        camera.x -= Math.cos(camera.yaw) * camSpeed;
+        camera.z += Math.sin(camera.yaw) * camSpeed;
+    }
+    if (e.key === 'd' || e.key === 'D') {
+        // Anda de lado (Strafe direita)
+        camera.x += Math.cos(camera.yaw) * camSpeed;
+        camera.z -= Math.sin(camera.yaw) * camSpeed;
+    }
+
+});
+
+const mouseSensitivity = 0.002;
+
+canvas.addEventListener('click', () => {
+    canvas.requestPointerLock();
+});
+
+
+document.addEventListener('mousemove', (e) => {
+    // Verifica se o canvas realmente está com o foco do mouse travado
+    if (document.pointerLockElement === canvas) {
+        
+        // Rotação Horizontal (Eixo Y): Movimento horizontal do mouse muda o Yaw
+        camera.yaw -= e.movementX * mouseSensitivity;
+
+        // Rotação Vertical (Eixo X): Movimento vertical do mouse muda o Pitch
+        // Usamos o sinal de menos (-) porque mover o mouse para baixo (Y positivo) deve olhar para baixo
+        camera.pitch += e.movementY * mouseSensitivity;
+
+        // Trava de segurança para o Pitch (Não deixa a câmera dar uma cambalhota)
+        const maxPitch = Math.PI / 2 - 0.05; // Quase 90 graus
+        if (camera.pitch > maxPitch)  camera.pitch = maxPitch;
+        if (camera.pitch < -maxPitch) camera.pitch = -maxPitch;
+    }
+});
+
 
 interface Point2D { x: number, y: number };
 interface Point3D { x: number, y: number, z: number };
@@ -137,35 +162,47 @@ function clear() {
     ctx!.fillRect(0,0, screenWidth, screenHeight);
 }
 
-const vs = [
-    {x:  0.25, y:  0.25, z:  0.25},
-    {x: -0.25, y:  0.25, z:  0.25},
-    {x:  0.25, y: -0.25, z:  0.25},
-    {x: -0.25, y: -0.25, z:  0.25},
+const cube = { 
+    pos: { x: 0, y: 0.5, z: 8 },
+    angle: 0,
+    vs: [
+        {x:  0.25, y:  0.25, z:  0.25},
+        {x: -0.25, y:  0.25, z:  0.25},
+        {x:  0.25, y: -0.25, z:  0.25},
+        {x: -0.25, y: -0.25, z:  0.25},
 
-    {x:  0.25, y:  0.25, z: -0.25},
-    {x: -0.25, y:  0.25, z: -0.25},
-    {x:  0.25, y: -0.25, z: -0.25},
-    {x: -0.25, y: -0.25, z: -0.25},
-];
+        {x:  0.25, y:  0.25, z: -0.25},
+        {x: -0.25, y:  0.25, z: -0.25},
+        {x:  0.25, y: -0.25, z: -0.25},
+        {x: -0.25, y: -0.25, z: -0.25},
+    ]
+}
 
-let dz = 1;
 let angle = 0.3;
 
 function frame() {
     const deltaTime = 1/FPS;
-    // dz += 2 * deltaTime;
     angle += 1 * Math.PI * deltaTime;
     clear();
 
-    const cameraPos = worldToCameraSpace({ x: 0, y: 0, z: 0}, camera);
+    cube.angle += 1 * Math.PI * deltaTime;
 
-    for (const v of vs) {
+    for (const v of cube.vs) {
+        const localRotated = rotate_xz(v, cube.angle);
+
+        const worldPos = {
+            x: localRotated.x + cube.pos.x,
+            y: localRotated.y + cube.pos.y,
+            z: localRotated.z + cube.pos.z
+        };
+
+        const cameraPos = worldToCameraSpace(worldPos, camera);
+
         if (cameraPos.z <= 0.1 ) continue;
         point(
             screen(
                 project3D(
-                    translate_z(rotate_xz(v, angle), dz)
+                    cameraPos
                 )
             )
         );
